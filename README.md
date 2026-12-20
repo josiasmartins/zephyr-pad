@@ -18,8 +18,12 @@ Latência: os toques vão direto por eventos de ponteiro, e a camada nativa usa 
 
 ## Recursos
 
-- Dois analógicos (toque rápido = L3/R3), D-pad de 8 direções, A/B/X/Y com deslize entre botões, LB/RB/LT/RT, Back, Guide e Start
-- Multitoque real e vibração opcional
+- Dois analógicos **flutuantes**: a base aparece onde o polegar encosta, numa área grande. Toque rápido sobre o círculo de repouso = L3/R3. Dá para desligar no menu.
+- D-pad de 8 direções, A/B/X/Y com deslize entre botões, LB/RB, Back, Guide e Start
+- **Gatilhos LT/RT analógicos**: seguem a **pressão do toque** (depois de calibrar) ou, sem sensor de pressão, a posição do dedo no botão (em cima = leve, embaixo = total). Um toque de vibração marca o meio e o fim do curso.
+- **Vibração dos jogos**: no modo Windows, o jogo manda o comando de vibração do Xbox e o celular vibra (os dois motores do Xbox viram um só)
+- Layout feito para o celular: tudo numa faixa só, na parte de baixo, onde os polegares ficam apoiados
+- Multitoque real e vibração de toque opcional
 - Nome Bluetooth personalizável (padrão: `Zephyr Pad - <nome do celular>`)
 - Reconexão automática
 
@@ -34,7 +38,8 @@ Latência: os toques vão direto por eventos de ponteiro, e a camada nativa usa 
 ## Limitações
 
 - Só Android (usa `BluetoothHidDevice` e o servidor GATT do Android). Alguns fabricantes bloqueiam recursos de Bluetooth.
-- Gatilhos LT/RT são digitais (0 ou máximo). Não há retorno de vibração do jogo.
+- A vibração dos jogos só existe no modo Windows (BLE). No modo Android/outros o controle não recebe comandos do host.
+- Celulares têm um único motor de vibração. Não há gatilhos adaptativos como os do PS5, e a "pressão" vem do toque na tela: depende do aparelho informar pressão ou área de contato, e por isso há a calibração.
 - O modo Xbox usa a identificação (VID/PID) de um controle Xbox para o Windows ativar o XInput. Zephyr Pad é um projeto independente e não é afiliado nem endossado pela Microsoft.
 
 ## Desenvolvimento
@@ -46,7 +51,11 @@ flutter build apk --release
 flutter test tool/gen_icons_test.dart
 ```
 
-Estrutura: `lib/hid` (estado do controle e serviço), `lib/ui` (telas e widgets), `android/.../HidBridge.kt` (HID clássico) e `BleHid.kt` (HID sobre BLE).
+Estrutura: `lib/hid` (estado do controle e serviço), `lib/ui` (telas e widgets), `android/.../HidBridge.kt` (HID clássico e vibração) e `BleHid.kt` (HID sobre BLE).
+
+```bash
+flutter test   # analógico flutuante, gatilhos, menu e layout
+```
 
 ## Licença
 

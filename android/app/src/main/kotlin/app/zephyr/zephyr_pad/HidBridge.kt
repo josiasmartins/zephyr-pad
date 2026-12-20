@@ -16,6 +16,9 @@ import android.os.Build
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.Looper
+import android.os.VibrationEffect
+import android.os.Vibrator
+import android.os.VibratorManager
 import io.flutter.plugin.common.BasicMessageChannel
 import io.flutter.plugin.common.BinaryCodec
 import io.flutter.plugin.common.BinaryMessenger
@@ -53,6 +56,11 @@ class HidBridge(
     private var events: EventChannel.EventSink? = null
     private var pendingPermission: MethodChannel.Result? = null
     private var ble: BleHid? = null
+    @Volatile private var rumbleEnabled = true
+    private val vibrator: Vibrator? =
+        if (Build.VERSION.SDK_INT >= 31)
+            (activity.getSystemService(Activity.VIBRATOR_MANAGER_SERVICE) as? VibratorManager)?.defaultVibrator
+        else @Suppress("DEPRECATION") (activity.getSystemService(Activity.VIBRATOR_SERVICE) as? Vibrator)
 
     private val latest = AtomicReference<ByteArray?>(null)
     @Volatile private var lastSent: ByteArray = ByteArray(REPORT_SIZE)
@@ -125,12 +133,16 @@ class HidBridge(
             "setName" -> {
                 val n = call.argument<String>("name")
                 val ok = n != null && hasPermission() && adapter?.setName(n) == true
-                android.util.Log.d("ZephyrPad", "setName(" + n + ") perm=" + hasPermission() + " ok=" + ok + " now=" + adapter?.name)
                 result.success(ok)
             }
             "start" -> {
                 val n = call.argument<String>("name") ?: "Zephyr Pad"
                 if (call.argument<Boolean>("xinput") ?: true) startBle() else start(n)
+                result.success(null)
+            }
+            "setRumble" -> {
+                rumbleEnabled = call.argument<Boolean>("enabled") ?: true
+                if (!rumbleEnabled) vibrator?.cancel()
                 result.success(null)
             }
             "stop" -> { stop(); result.success(null) }
@@ -207,7 +219,7 @@ class HidBridge(
         val a = adapter
         if (a == null || !a.isEnabled || !hasPermission() || ble != null) return
         hid?.let { stop() }
-        ble = BleHid(activity, a, ::emit).also { if (!it.start()) { ble = null; emit("unavailable", null) } }
+        ble = BleHid(activity, a, ::emit, ::rumble).also { if (!it.start()) { ble = null; emit("unavailable", null) } }
     }
 
     private fun stop() {
@@ -259,6 +271,19 @@ class HidBridge(
         val dev = host ?: return
         lastSent = data
         hid?.sendReport(dev, REPORT_ID, data)
+    }
+
+    /** The phone has a single motor, so the two Xbox motors are folded into one amplitude. */
+    private fun rumble(strong: Int, weak: Int, lt: Int, rt: Int, duration: Int) {
+        val v = vibrator ?: return
+        if (!rumbleEnabled) return
+        val level = maxOf(strong, weak * 7 / 10, lt / 2, rt / 2)
+        if (level <= 0) { v.cancel(); return }
+        val ms = (if (duration == 0) 100 else duration * 10).coerceIn(20, 2550).toLong()
+        val effect = if (v.hasAmplitudeControl())
+            VibrationEffect.createOneShot(ms, (level * 255 / 100).coerceIn(1, 255))
+        else VibrationEffect.createOneShot(ms, VibrationEffect.DEFAULT_AMPLITUDE)
+        v.vibrate(effect)
     }
 
     private fun emit(state: String, device: BluetoothDevice?) {

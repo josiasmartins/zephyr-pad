@@ -64,15 +64,14 @@ class PadController {
     _push();
   }
 
-  void leftTrigger(bool down) {
-    _lt = down ? 255 : 0;
-    if (down && haptics) HapticFeedback.selectionClick();
+  /// [v] is 0..1 (analog depth of the trigger).
+  void leftTrigger(double v) {
+    _lt = (v.clamp(0.0, 1.0) * 255).round();
     _push();
   }
 
-  void rightTrigger(bool down) {
-    _rt = down ? 255 : 0;
-    if (down && haptics) HapticFeedback.selectionClick();
+  void rightTrigger(double v) {
+    _rt = (v.clamp(0.0, 1.0) * 255).round();
     _push();
   }
 

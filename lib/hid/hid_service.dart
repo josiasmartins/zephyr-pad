@@ -26,6 +26,10 @@ class HidService extends ChangeNotifier {
   List<HostDevice> devices = [];
   bool haptics = true;
   bool floatingSticks = true;
+  bool rumble = true;
+  /// Touch-pressure range (0..1) learned by the calibration; null = not calibrated.
+  double? pressureLo, pressureHi;
+  bool get pressureReady => pressureLo != null && pressureHi != null && pressureHi! - pressureLo! > 0.04;
   bool xinput = true; // true: Xbox layout (Windows XInput). false: generic Android/Linux
   String? lastHost;
   StreamSubscription? _sub;
@@ -41,6 +45,10 @@ class HidService extends ChangeNotifier {
     _prefs ??= await SharedPreferences.getInstance();
     haptics = _prefs!.getBool('haptics') ?? true;
     floatingSticks = _prefs!.getBool('floatingSticks') ?? true;
+    rumble = _prefs!.getBool('rumble') ?? true;
+    pressureLo = _prefs!.getDouble('pressureLo');
+    pressureHi = _prefs!.getDouble('pressureHi');
+    _method.invokeMethod('setRumble', {'enabled': rumble});
     xinput = _prefs!.getBool('xinput') ?? true;
     lastHost = _prefs!.getString('lastHost');
     customName = _prefs!.getString('customName');
@@ -149,6 +157,26 @@ class HidService extends ChangeNotifier {
   Future<void> setFloatingSticks(bool v) async {
     floatingSticks = v;
     await _prefs?.setBool('floatingSticks', v);
+    notifyListeners();
+  }
+
+  Future<void> setRumble(bool v) async {
+    rumble = v;
+    await _prefs?.setBool('rumble', v);
+    await _method.invokeMethod('setRumble', {'enabled': v});
+    notifyListeners();
+  }
+
+  Future<void> setPressureRange(double? lo, double? hi) async {
+    pressureLo = lo;
+    pressureHi = hi;
+    if (lo == null || hi == null) {
+      await _prefs?.remove('pressureLo');
+      await _prefs?.remove('pressureHi');
+    } else {
+      await _prefs?.setDouble('pressureLo', lo);
+      await _prefs?.setDouble('pressureHi', hi);
+    }
     notifyListeners();
   }
 

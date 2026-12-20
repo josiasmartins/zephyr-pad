@@ -4,7 +4,9 @@ import 'package:flutter/services.dart';
 import '../hid/hid_service.dart';
 import '../hid/pad_state.dart';
 import '../theme.dart';
+import 'trigger_calibration.dart';
 import 'widgets/analog_stick.dart';
+import 'widgets/analog_trigger.dart';
 import 'widgets/dpad.dart';
 import 'widgets/face_buttons.dart';
 import 'widgets/pad_button.dart';
@@ -50,13 +52,14 @@ class _ControllerScreenState extends State<ControllerScreen> {
   void _menu() {
     showModalBottomSheet(
       context: context,
+      isScrollControlled: true,
       backgroundColor: Z.surface,
       constraints: const BoxConstraints(maxWidth: 420),
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, set) => Padding(
           padding: const EdgeInsets.all(20),
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
+          child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
             Text(widget.preview ? 'Layout preview' : (widget.service.hostName ?? 'Connected'),
                 style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
             const SizedBox(height: 8),
@@ -68,6 +71,29 @@ class _ControllerScreenState extends State<ControllerScreen> {
                 pad.haptics = v;
                 widget.service.setHaptics(v);
                 set(() {});
+              },
+            ),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Vibração dos jogos'),
+              subtitle: const Text('O jogo faz o celular vibrar (modo Windows)'),
+              value: widget.service.rumble,
+              onChanged: (v) {
+                widget.service.setRumble(v);
+                set(() {});
+              },
+            ),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Calibrar gatilhos'),
+              subtitle: Text(widget.service.pressureReady
+                  ? 'Seguem a pressão do toque'
+                  : 'Seguem a posição do toque. Calibre para usar pressão'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () async {
+                Navigator.pop(ctx);
+                await showTriggerCalibration(context, widget.service);
+                if (mounted) setState(() {});
               },
             ),
             SwitchListTile(
@@ -97,7 +123,7 @@ class _ControllerScreenState extends State<ControllerScreen> {
                 },
               ),
             ),
-          ]),
+          ])),
         ),
       ),
     );
@@ -143,11 +169,11 @@ class _ControllerScreenState extends State<ControllerScreen> {
             return Stack(children: [
               // Shoulders
               Positioned(left: 0, top: 0, width: w * 0.2, height: sh,
-                  child: PadButton(label: 'LT', onChanged: pad.leftTrigger)),
+                  child: _trigger('LT', pad.leftTrigger)),
               Positioned(left: w * 0.2 + 8, top: 0, width: w * 0.15, height: sh,
                   child: PadButton(label: 'LB', onChanged: (v) => pad.button(Btn.lb, v))),
               Positioned(right: 0, top: 0, width: w * 0.2, height: sh,
-                  child: PadButton(label: 'RT', onChanged: pad.rightTrigger)),
+                  child: _trigger('RT', pad.rightTrigger)),
               Positioned(right: w * 0.2 + 8, top: 0, width: w * 0.15, height: sh,
                   child: PadButton(label: 'RB', onChanged: (v) => pad.button(Btn.rb, v))),
               // Center cluster
@@ -187,6 +213,14 @@ class _ControllerScreenState extends State<ControllerScreen> {
       ),
     );
   }
+
+  Widget _trigger(String label, ValueChanged<double> onChanged) => AnalogTrigger(
+        label: label,
+        onChanged: onChanged,
+        pressureLo: widget.service.pressureLo,
+        pressureHi: widget.service.pressureHi,
+        haptics: pad.haptics,
+      );
 
   void _click(int bit) {
     pad.button(bit, true);
