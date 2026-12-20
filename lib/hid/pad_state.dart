@@ -36,6 +36,9 @@ class PadController {
   // logical button -> bit in the generic (Linux/Android) report
   static const _genericBit = {0: 0, 1: 1, 2: 3, 3: 4, 4: 6, 5: 7, 6: 10, 7: 11, 10: 12, 8: 13, 9: 14};
 
+  // logical button -> bit in the Xbox One S Bluetooth report (guide has its own byte)
+  static const _wireBit = {0: 0, 1: 1, 2: 3, 3: 4, 4: 6, 5: 7, 6: 10, 7: 11, 8: 13, 9: 14};
+
   void button(int bit, bool down) {
     final was = (_buttons >> bit) & 1 == 1;
     if (was == down) return;
@@ -100,8 +103,14 @@ class PadController {
       u16(8, _lt * 1023 ~/ 255); // 10-bit triggers
       u16(10, _rt * 1023 ~/ 255);
       b[12] = _hat;
-      b[13] = _buttons & 0xFF; // A B X Y LB RB View Menu
-      b[14] = (_buttons >> 8) & 0x03; // LS RS
+      // The Xbox One S report has unused slots (bits 2, 5, 8, 9, 12), so logical
+      // buttons must go through the wire table. Verified against XInput on Windows.
+      var bits = 0;
+      _wireBit.forEach((logical, wire) {
+        if ((_buttons >> logical) & 1 == 1) bits |= 1 << wire;
+      });
+      b[13] = bits & 0xFF; // A B . X Y . LB RB
+      b[14] = (bits >> 8) & 0xFF; // . . View Menu . LS RS
       b[15] = (_buttons >> Btn.guide) & 1; // Xbox button
     } else {
       var bits = 0;
