@@ -1,9 +1,11 @@
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
 
 import '../../theme.dart';
 
-/// Zephyr Pad mark: a gradient rounded square with three wind streaks.
-/// [glyphOnly] paints just the streaks (used for the Android adaptive icon foreground).
+/// Zephyr Pad mark: a gradient gamepad on a deep navy tile.
+/// [glyphOnly] paints just the gamepad (Android adaptive icon foreground).
 class ZephyrLogoPainter extends CustomPainter {
   const ZephyrLogoPainter({this.glyphOnly = false, this.glyphScale = 1.0});
   final bool glyphOnly;
@@ -12,50 +14,86 @@ class ZephyrLogoPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final s = size.width;
+    final full = Offset.zero & size;
+
     if (!glyphOnly) {
-      final rect = RRect.fromRectAndRadius(Offset.zero & size, Radius.circular(s * 0.28));
-      canvas.drawRRect(rect, Paint()..shader = Z.accentGradient.createShader(Offset.zero & size));
-      // soft highlight
+      final tile = RRect.fromRectAndRadius(full, Radius.circular(s * 0.26));
       canvas.drawRRect(
-        rect,
+        tile,
         Paint()
-          ..shader = LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.center,
-            colors: [Colors.white.withValues(alpha: 0.22), Colors.white.withValues(alpha: 0)],
-          ).createShader(Offset.zero & size),
+          ..shader = ui.Gradient.radial(Offset(s * 0.3, s * 0.2), s * 1.1,
+              const [Color(0xFF223059), Color(0xFF0C1226), Color(0xFF070A14)], const [0, 0.55, 1]),
+      );
+      canvas.drawRRect(
+        tile.deflate(s * 0.004),
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = s * 0.008
+          ..color = Colors.white.withValues(alpha: 0.10),
       );
     }
+
     canvas.save();
     final c = s / 2;
     canvas.translate(c, c);
     canvas.scale(glyphScale);
     canvas.translate(-c, -c);
 
-    Rect r(double l, double tp, double rt, double b) => Rect.fromLTRB(l * s, tp * s, rt * s, b * s);
-    RRect rr(double l, double tp, double rt, double b, double rad) =>
-        RRect.fromRectAndRadius(r(l, tp, rt, b), Radius.circular(rad * s));
+    Offset o(double x, double y) => Offset(x * s, y * s);
+    final b = Path()
+      ..moveTo(o(0.30, 0.35).dx, o(0.30, 0.35).dy)
+      ..lineTo(o(0.70, 0.35).dx, o(0.70, 0.35).dy)
+      ..cubicTo(o(0.80, 0.35).dx, o(0.80, 0.35).dy, o(0.87, 0.44).dx, o(0.87, 0.44).dy, o(0.88, 0.58).dx, o(0.88, 0.58).dy)
+      ..cubicTo(o(0.89, 0.70).dx, o(0.89, 0.70).dy, o(0.83, 0.75).dx, o(0.83, 0.75).dy, o(0.77, 0.73).dx, o(0.77, 0.73).dy)
+      ..cubicTo(o(0.72, 0.71).dx, o(0.72, 0.71).dy, o(0.70, 0.64).dx, o(0.70, 0.64).dy, o(0.64, 0.60).dx, o(0.64, 0.60).dy)
+      ..lineTo(o(0.36, 0.60).dx, o(0.36, 0.60).dy)
+      ..cubicTo(o(0.30, 0.64).dx, o(0.30, 0.64).dy, o(0.28, 0.71).dx, o(0.28, 0.71).dy, o(0.23, 0.73).dx, o(0.23, 0.73).dy)
+      ..cubicTo(o(0.17, 0.75).dx, o(0.17, 0.75).dy, o(0.11, 0.70).dx, o(0.11, 0.70).dy, o(0.12, 0.58).dx, o(0.12, 0.58).dy)
+      ..cubicTo(o(0.13, 0.44).dx, o(0.13, 0.44).dy, o(0.20, 0.35).dx, o(0.20, 0.35).dy, o(0.30, 0.35).dx, o(0.30, 0.35).dy)
+      ..close();
 
-    // gamepad silhouette: centre bar + two grips
-    var body = Path()..addRRect(rr(0.22, 0.36, 0.78, 0.62, 0.13));
-    body = Path.combine(PathOperation.union, body, Path()..addRRect(rr(0.15, 0.44, 0.38, 0.76, 0.115)));
-    body = Path.combine(PathOperation.union, body, Path()..addRRect(rr(0.62, 0.44, 0.85, 0.76, 0.115)));
-
-    // cut-outs: d-pad on the left, four buttons on the right
-    final cut = Path()
-      ..addRRect(rr(0.285, 0.455, 0.395, 0.495, 0.012))
-      ..addRRect(rr(0.320, 0.420, 0.360, 0.530, 0.012));
-    final bc = Offset(0.675 * s, 0.475 * s);
-    final d = 0.042 * s;
-    for (final o in [Offset(0, -d), Offset(0, d), Offset(-d, 0), Offset(d, 0)]) {
-      cut.addOval(Rect.fromCircle(center: bc + o, radius: 0.022 * s));
+    // cut-outs: left stick, d-pad, buttons, right stick
+    final cut = Path();
+    cut.addOval(Rect.fromCircle(center: o(0.31, 0.475), radius: 0.050 * s));
+    cut.addOval(Rect.fromCircle(center: o(0.55, 0.52), radius: 0.050 * s));
+    // d-pad
+    cut.addRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: o(0.425, 0.52), width: 0.105 * s, height: 0.032 * s), Radius.circular(0.01 * s)));
+    cut.addRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: o(0.425, 0.52), width: 0.032 * s, height: 0.105 * s), Radius.circular(0.01 * s)));
+    // face buttons
+    final bc = o(0.69, 0.47);
+    final d = 0.046 * s;
+    for (final p in [Offset(0, -d), Offset(0, d), Offset(-d, 0), Offset(d, 0)]) {
+      cut.addOval(Rect.fromCircle(center: bc + p, radius: 0.0235 * s));
     }
-    // centre button + analog stick hint
-    cut.addOval(Rect.fromCircle(center: Offset(0.5 * s, 0.49 * s), radius: 0.02 * s));
-    body = Path.combine(PathOperation.difference, body, cut);
+    final body = Path.combine(PathOperation.difference, b, cut);
 
-    canvas.drawShadow(body, Colors.black.withValues(alpha: 0.35), s * 0.012, false);
-    canvas.drawPath(body, Paint()..color = const Color(0xFF0A0F1E));
+    // glow
+    canvas.drawPath(
+      b,
+      Paint()
+        ..color = Z.cyan.withValues(alpha: 0.35)
+        ..maskFilter = MaskFilter.blur(BlurStyle.normal, s * 0.045),
+    );
+    // gradient body
+    canvas.drawPath(
+      body,
+      Paint()
+        ..shader = ui.Gradient.linear(o(0.12, 0.35), o(0.88, 0.75), const [Z.cyan, Z.violet]),
+    );
+    // top sheen
+    canvas.drawPath(
+      body,
+      Paint()
+        ..shader = ui.Gradient.linear(o(0.5, 0.35), o(0.5, 0.60),
+            [Colors.white.withValues(alpha: 0.30), Colors.white.withValues(alpha: 0)]),
+    );
+    // stick rings inside the wells
+    final ring = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = s * 0.008
+      ..color = Z.cyan.withValues(alpha: 0.55);
+    canvas.drawCircle(o(0.31, 0.475), 0.032 * s, ring);
+    canvas.drawCircle(o(0.55, 0.52), 0.032 * s, ring);
     canvas.restore();
   }
 
@@ -72,8 +110,8 @@ class ZephyrLogo extends StatelessWidget {
         width: size,
         height: size,
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(size * 0.28),
-          boxShadow: [BoxShadow(color: Z.cyan.withValues(alpha: 0.35), blurRadius: size * 0.43)],
+          borderRadius: BorderRadius.circular(size * 0.26),
+          boxShadow: [BoxShadow(color: Z.cyan.withValues(alpha: 0.30), blurRadius: size * 0.45)],
         ),
         child: CustomPaint(painter: const ZephyrLogoPainter()),
       );
