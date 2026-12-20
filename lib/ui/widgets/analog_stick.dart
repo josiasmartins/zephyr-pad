@@ -1,12 +1,28 @@
-﻿import 'dart:math' as math;
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
 import '../../theme.dart';
 
 /// Single-pointer analog stick. Uses raw pointer events for minimum latency.
+///
+/// The widget fills its parent, which is the touch region. The visible base has
+/// [baseSize] and rests at the bottom-centre of that region. When [floating] is
+/// on, the base jumps to wherever the finger lands (kept inside the region), so
+/// the thumb never has to find the stick.
 class AnalogStick extends StatefulWidget {
-  const AnalogStick({super.key, required this.onChanged, this.onClick});
+  const AnalogStick({
+    super.key,
+    required this.baseSize,
+    required this.homeDx,
+    required this.onChanged,
+    this.onClick,
+    this.floating = true,
+  });
+  final double baseSize;
+  /// X of the resting base centre, relative to the touch region's left edge.
+  final double homeDx;
+  final bool floating;
   final void Function(double x, double y) onChanged;
   final VoidCallback? onClick;
 
@@ -17,14 +33,24 @@ class AnalogStick extends StatefulWidget {
 class _AnalogStickState extends State<AnalogStick> {
   final _thumb = ValueNotifier<Offset>(Offset.zero);
   final _active = ValueNotifier<bool>(false);
+  final _base = ValueNotifier<Offset?>(null); // null = resting at home
   int? _pointer;
   DateTime _down = DateTime.now();
   double _maxMag = 0;
+  bool _downOnHome = true;
+  Offset _center = Offset.zero;
 
-  void _update(Offset local, Size size) {
-    final c = size.center(Offset.zero);
-    final travel = size.width * 0.31;
-    var v = (local - c) / travel;
+  double get _r => widget.baseSize / 2;
+  Offset _home(Size s) => Offset(widget.homeDx, s.height - _r);
+
+  Offset _clampCenter(Offset p, Size s) => Offset(
+        p.dx.clamp(_r, math.max(_r, s.width - _r)).toDouble(),
+        p.dy.clamp(_r, math.max(_r, s.height - _r)).toDouble(),
+      );
+
+  void _update(Offset local) {
+    final travel = widget.baseSize * 0.31;
+    var v = (local - _center) / travel;
     if (v.distance > 1) v = v / v.distance;
     _maxMag = math.max(_maxMag, v.distance);
     _thumb.value = v;
@@ -36,64 +62,89 @@ class _AnalogStickState extends State<AnalogStick> {
     _pointer = null;
     _active.value = false;
     _thumb.value = Offset.zero;
+    _base.value = null;
     widget.onChanged(0, 0);
-    if (quick) widget.onClick?.call();
+    if (quick && _downOnHome) widget.onClick?.call();
   }
 
   @override
   Widget build(BuildContext context) {
-    return Listener(
-      behavior: HitTestBehavior.opaque,
-      onPointerDown: (e) {
-        if (_pointer != null) return;
-        _pointer = e.pointer;
-        _down = DateTime.now();
-        _maxMag = 0;
-        _active.value = true;
-        _update(e.localPosition, context.size!);
-      },
-      onPointerMove: (e) {
-        if (e.pointer == _pointer) _update(e.localPosition, context.size!);
-      },
-      onPointerUp: (e) {
-        if (e.pointer == _pointer) _release();
-      },
-      onPointerCancel: (e) {
-        if (e.pointer == _pointer) _release();
-      },
-      child: RepaintBoundary(
-        child: ValueListenableBuilder2(
-          a: _thumb,
-          b: _active,
-          builder: (_, t, act) => CustomPaint(painter: _StickPainter(t, act), size: Size.infinite),
+    return LayoutBuilder(builder: (context, c) {
+      final size = Size(c.maxWidth, c.maxHeight);
+      return Listener(
+        behavior: HitTestBehavior.opaque,
+        onPointerDown: (e) {
+          if (_pointer != null) return;
+          _pointer = e.pointer;
+          _down = DateTime.now();
+          _maxMag = 0;
+          final home = _home(size);
+          if (widget.floating) {
+            _downOnHome = (e.localPosition - home).distance <= _r;
+            _center = _clampCenter(e.localPosition, size);
+          } else {
+            _downOnHome = true;
+            _center = home;
+          }
+          _base.value = _center;
+          _active.value = true;
+          _update(e.localPosition);
+        },
+        onPointerMove: (e) {
+          if (e.pointer == _pointer) _update(e.localPosition);
+        },
+        onPointerUp: (e) {
+          if (e.pointer == _pointer) _release();
+        },
+        onPointerCancel: (e) {
+          if (e.pointer == _pointer) _release();
+        },
+        child: RepaintBoundary(
+          child: ListenableBuilder(
+            listenable: Listenable.merge([_thumb, _active, _base]),
+            builder: (_, __) => CustomPaint(
+              size: size,
+              painter: _StickPainter(
+                thumb: _thumb.value,
+                active: _active.value,
+                center: _base.value ?? _home(size),
+                radius: _r,
+                showHint: widget.floating && !_active.value,
+              ),
+            ),
+          ),
         ),
-      ),
-    );
+      );
+    });
   }
 }
 
-class ValueListenableBuilder2<A, B> extends StatelessWidget {
-  const ValueListenableBuilder2({super.key, required this.a, required this.b, required this.builder});
-  final ValueNotifier<A> a;
-  final ValueNotifier<B> b;
-  final Widget Function(BuildContext, A, B) builder;
-
-  @override
-  Widget build(BuildContext context) => ListenableBuilder(
-        listenable: Listenable.merge([a, b]),
-        builder: (c, _) => builder(c, a.value, b.value),
-      );
-}
-
 class _StickPainter extends CustomPainter {
-  _StickPainter(this.thumb, this.active);
-  final Offset thumb;
-  final bool active;
+  _StickPainter({
+    required this.thumb,
+    required this.active,
+    required this.center,
+    required this.radius,
+    required this.showHint,
+  });
+  final Offset thumb, center;
+  final bool active, showHint;
+  final double radius;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final c = size.center(Offset.zero);
-    final r = size.width / 2;
+    final c = center;
+    final r = radius;
+    if (showHint) {
+      // faint outline of the whole touch region, so players know they can start anywhere
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(Offset.zero & size, Radius.circular(r * 0.5)),
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1
+          ..color = const Color(0x0DFFFFFF),
+      );
+    }
     canvas.drawCircle(
       c,
       r * 0.98,
@@ -150,5 +201,6 @@ class _StickPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_StickPainter o) => o.thumb != thumb || o.active != active;
+  bool shouldRepaint(_StickPainter o) =>
+      o.thumb != thumb || o.active != active || o.center != center || o.radius != radius;
 }

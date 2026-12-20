@@ -25,6 +25,7 @@ class HidService extends ChangeNotifier {
   String? hostName, hostAddress;
   List<HostDevice> devices = [];
   bool haptics = true;
+  bool floatingSticks = true;
   bool xinput = true; // true: Xbox layout (Windows XInput). false: generic Android/Linux
   String? lastHost;
   StreamSubscription? _sub;
@@ -39,6 +40,7 @@ class HidService extends ChangeNotifier {
   Future<void> init() async {
     _prefs ??= await SharedPreferences.getInstance();
     haptics = _prefs!.getBool('haptics') ?? true;
+    floatingSticks = _prefs!.getBool('floatingSticks') ?? true;
     xinput = _prefs!.getBool('xinput') ?? true;
     lastHost = _prefs!.getString('lastHost');
     customName = _prefs!.getString('customName');
@@ -142,6 +144,12 @@ class HidService extends ChangeNotifier {
     await _method.invokeMethod('stop');
     await Future<void>.delayed(const Duration(milliseconds: 400));
     await _refresh();
+  }
+
+  Future<void> setFloatingSticks(bool v) async {
+    floatingSticks = v;
+    await _prefs?.setBool('floatingSticks', v);
+    notifyListeners();
   }
 
   Future<void> setHaptics(bool v) async {

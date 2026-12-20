@@ -70,6 +70,17 @@ class _ControllerScreenState extends State<ControllerScreen> {
                 set(() {});
               },
             ),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Analógico flutuante'),
+              subtitle: const Text('A base aparece onde você encosta o dedo'),
+              value: widget.service.floatingSticks,
+              onChanged: (v) {
+                widget.service.setFloatingSticks(v);
+                setState(() {});
+                set(() {});
+              },
+            ),
             const SizedBox(height: 8),
             SizedBox(
               width: double.infinity,
@@ -103,6 +114,7 @@ class _ControllerScreenState extends State<ControllerScreen> {
             final w = c.maxWidth, h = c.maxHeight;
             // Thumb-friendly layout: everything sits in one bottom row, where the thumbs rest.
             //   [ left stick ][ d-pad ] ........ [ right stick ][ A B X Y ]
+            const sh = 46.0; // shoulder height
             const gap = 12.0, edge = 6.0;
             var ls = (h * 0.56).clamp(120.0, 230.0);
             var dp = (h * 0.44).clamp(105.0, 190.0);
@@ -110,9 +122,24 @@ class _ControllerScreenState extends State<ControllerScreen> {
             var fb = (h * 0.6).clamp(135.0, 240.0);
             final fit = ((w - 2 * edge - 3 * gap) / (ls + dp + rs + fb)).clamp(0.5, 1.0);
             ls *= fit; dp *= fit; rs *= fit; fb *= fit;
+            final floating = widget.service.floatingSticks;
+            // Stick touch regions: each half of the screen below the Back/Guide/Start row.
+            // The d-pad and face buttons sit on top and keep their own touches.
+            final regionTop = sh + 12 + 46 + 6;
+            // right stick region: from mid-screen to just left of the face buttons (never narrower than the stick)
+            final rRegionRight = w - edge - fb - gap;
+            final midLeft = w / 2 + 8;
+            final rRegionLeft = floating
+                ? (midLeft < rRegionRight - rs ? midLeft : rRegionRight - rs)
+                : rRegionRight - rs;
+            final regionH = floating ? h - regionTop : null;
+            Widget region({required double left, required double width, required double base,
+                    required double homeDx, required Widget Function(double h) child}) {
+              final rh = regionH ?? base;
+              return Positioned(left: left, bottom: 0, width: width, height: rh, child: child(rh));
+            }
             Widget bottom({double? left, double? right, required double size, required Widget child}) =>
                 Positioned(left: left, right: right, bottom: 0, width: size, height: size, child: child);
-            const sh = 46.0; // shoulder height
             return Stack(children: [
               // Shoulders
               Positioned(left: 0, top: 0, width: w * 0.2, height: sh,
@@ -142,12 +169,18 @@ class _ControllerScreenState extends State<ControllerScreen> {
                 ]),
               ),
               // Controls
-              bottom(left: edge, size: ls, child: AnalogStick(
-                  onChanged: pad.leftStick, onClick: () => _click(Btn.ls))),
+              region(left: edge, width: floating ? (w / 2 - 8 < rRegionLeft - 2 ? w / 2 - 8 : rRegionLeft - 2) - edge : ls, base: ls, homeDx: ls / 2,
+                  child: (_) => AnalogStick(
+                      baseSize: ls, homeDx: ls / 2, floating: floating,
+                      onChanged: pad.leftStick, onClick: () => _click(Btn.ls))),
               bottom(left: edge + ls + gap, size: dp, child: DPad(onChanged: pad.dpad)),
               bottom(right: edge, size: fb, child: FaceButtons(pad: pad)),
-              bottom(right: edge + fb + gap, size: rs, child: AnalogStick(
-                  onChanged: pad.rightStick, onClick: () => _click(Btn.rs))),
+              region(left: rRegionLeft, width: rRegionRight - rRegionLeft,
+                  base: rs, homeDx: rRegionRight - rRegionLeft - rs / 2,
+                  child: (_) => AnalogStick(
+                      baseSize: rs, floating: floating,
+                      homeDx: rRegionRight - rRegionLeft - rs / 2,
+                      onChanged: pad.rightStick, onClick: () => _click(Btn.rs))),
             ]);
           }),
         ),
