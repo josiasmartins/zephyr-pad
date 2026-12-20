@@ -101,16 +101,17 @@ class _ControllerScreenState extends State<ControllerScreen> {
           minimum: const EdgeInsets.fromLTRB(16, 10, 16, 10),
           child: LayoutBuilder(builder: (context, c) {
             final w = c.maxWidth, h = c.maxHeight;
-            final stick = (h * 0.5).clamp(110.0, 210.0);
-            final dpad = (h * 0.48).clamp(110.0, 200.0);
-            final face = (h * 0.62).clamp(140.0, 250.0);
-            Widget at(double cx, double cy, double size, Widget child) => Positioned(
-                  left: cx - size / 2,
-                  top: cy - size / 2,
-                  width: size,
-                  height: size,
-                  child: child,
-                );
+            // Thumb-friendly layout: everything sits in one bottom row, where the thumbs rest.
+            //   [ left stick ][ d-pad ] ........ [ right stick ][ A B X Y ]
+            const gap = 12.0, edge = 6.0;
+            var ls = (h * 0.56).clamp(120.0, 230.0);
+            var dp = (h * 0.44).clamp(105.0, 190.0);
+            var rs = ls * 0.9;
+            var fb = (h * 0.6).clamp(135.0, 240.0);
+            final fit = ((w - 2 * edge - 3 * gap) / (ls + dp + rs + fb)).clamp(0.5, 1.0);
+            ls *= fit; dp *= fit; rs *= fit; fb *= fit;
+            Widget bottom({double? left, double? right, required double size, required Widget child}) =>
+                Positioned(left: left, right: right, bottom: 0, width: size, height: size, child: child);
             const sh = 46.0; // shoulder height
             return Stack(children: [
               // Shoulders
@@ -128,7 +129,7 @@ class _ControllerScreenState extends State<ControllerScreen> {
                 child: _StatusPill(service: widget.service, preview: widget.preview, onTap: _menu),
               ),
               Positioned(
-                left: w / 2 - 75, top: h * 0.3, width: 150, height: 46,
+                left: w / 2 - 75, top: sh + 12, width: 150, height: 46,
                 child: Row(children: [
                   Expanded(child: PadButton(icon: Icons.layers_outlined, radius: 23,
                       onChanged: (v) => pad.button(Btn.back, v))),
@@ -141,11 +142,11 @@ class _ControllerScreenState extends State<ControllerScreen> {
                 ]),
               ),
               // Controls
-              at(w * 0.17, h * 0.43, stick, AnalogStick(
+              bottom(left: edge, size: ls, child: AnalogStick(
                   onChanged: pad.leftStick, onClick: () => _click(Btn.ls))),
-              at(w * 0.35, h * 0.7, dpad, DPad(onChanged: pad.dpad)),
-              at(w * 0.83, h * 0.43, face, FaceButtons(pad: pad)),
-              at(w * 0.65, h * 0.7, stick * 0.9, AnalogStick(
+              bottom(left: edge + ls + gap, size: dp, child: DPad(onChanged: pad.dpad)),
+              bottom(right: edge, size: fb, child: FaceButtons(pad: pad)),
+              bottom(right: edge + fb + gap, size: rs, child: AnalogStick(
                   onChanged: pad.rightStick, onClick: () => _click(Btn.rs))),
             ]);
           }),
