@@ -32,40 +32,30 @@ class ZephyrLogoPainter extends CustomPainter {
     canvas.scale(glyphScale);
     canvas.translate(-c, -c);
 
-    final p = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeCap = StrokeCap.round
-      ..strokeWidth = s * 0.06
-      ..color = const Color(0xFF0A0F1E);
-    Offset o(double x, double y) => Offset(x * s, y * s);
+    Rect r(double l, double tp, double rt, double b) => Rect.fromLTRB(l * s, tp * s, rt * s, b * s);
+    RRect rr(double l, double tp, double rt, double b, double rad) =>
+        RRect.fromRectAndRadius(r(l, tp, rt, b), Radius.circular(rad * s));
 
-    // top streak, curls up
-    canvas.drawPath(
-      Path()
-        ..moveTo(o(0.22, 0.38).dx, o(0.22, 0.38).dy)
-        ..lineTo(o(0.56, 0.38).dx, o(0.56, 0.38).dy)
-        ..cubicTo(o(0.70, 0.38).dx, o(0.70, 0.38).dy, o(0.74, 0.22).dx, o(0.74, 0.22).dy,
-            o(0.62, 0.22).dx, o(0.62, 0.22).dy),
-      p,
-    );
-    // middle streak, longest
-    canvas.drawPath(
-      Path()
-        ..moveTo(o(0.16, 0.51).dx, o(0.16, 0.51).dy)
-        ..lineTo(o(0.76, 0.51).dx, o(0.76, 0.51).dy)
-        ..cubicTo(o(0.88, 0.51).dx, o(0.88, 0.51).dy, o(0.88, 0.34).dx,
-            o(0.88, 0.34).dy, o(0.78, 0.34).dx, o(0.78, 0.34).dy),
-      p,
-    );
-    // bottom streak, curls down
-    canvas.drawPath(
-      Path()
-        ..moveTo(o(0.26, 0.64).dx, o(0.26, 0.64).dy)
-        ..lineTo(o(0.58, 0.64).dx, o(0.58, 0.64).dy)
-        ..cubicTo(o(0.72, 0.64).dx, o(0.72, 0.64).dy, o(0.74, 0.80).dx, o(0.74, 0.80).dy,
-            o(0.62, 0.80).dx, o(0.62, 0.80).dy),
-      p,
-    );
+    // gamepad silhouette: centre bar + two grips
+    var body = Path()..addRRect(rr(0.22, 0.36, 0.78, 0.62, 0.13));
+    body = Path.combine(PathOperation.union, body, Path()..addRRect(rr(0.15, 0.44, 0.38, 0.76, 0.115)));
+    body = Path.combine(PathOperation.union, body, Path()..addRRect(rr(0.62, 0.44, 0.85, 0.76, 0.115)));
+
+    // cut-outs: d-pad on the left, four buttons on the right
+    final cut = Path()
+      ..addRRect(rr(0.285, 0.455, 0.395, 0.495, 0.012))
+      ..addRRect(rr(0.320, 0.420, 0.360, 0.530, 0.012));
+    final bc = Offset(0.675 * s, 0.475 * s);
+    final d = 0.042 * s;
+    for (final o in [Offset(0, -d), Offset(0, d), Offset(-d, 0), Offset(d, 0)]) {
+      cut.addOval(Rect.fromCircle(center: bc + o, radius: 0.022 * s));
+    }
+    // centre button + analog stick hint
+    cut.addOval(Rect.fromCircle(center: Offset(0.5 * s, 0.49 * s), radius: 0.02 * s));
+    body = Path.combine(PathOperation.difference, body, cut);
+
+    canvas.drawShadow(body, Colors.black.withValues(alpha: 0.35), s * 0.012, false);
+    canvas.drawPath(body, Paint()..color = const Color(0xFF0A0F1E));
     canvas.restore();
   }
 

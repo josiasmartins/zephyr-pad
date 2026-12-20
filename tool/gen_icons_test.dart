@@ -29,7 +29,7 @@ void main() {
         await render('$res/mipmap-${e.key}/ic_launcher_round.png', e.value, round: true);
         // adaptive foreground: 108dp canvas, glyph kept inside the 66dp safe zone
         await render('$res/mipmap-${e.key}/ic_launcher_foreground.png', (e.value * 108 / 48).round(),
-            glyphOnly: true, glyphScale: 0.62);
+            glyphOnly: true, glyphScale: 0.72);
       }
       await render('assets/branding/logo.png', 1024);
     });
