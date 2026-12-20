@@ -182,8 +182,11 @@ class _ControllerScreenState extends State<ControllerScreen> {
                 child: _StatusPill(service: widget.service, preview: widget.preview, onTap: _menu),
               ),
               Positioned(
-                left: w / 2 - 75, top: sh + 12, width: 150, height: 46,
+                left: w / 2 - 125, top: sh + 12, width: 250, height: 46,
                 child: Row(children: [
+                  Expanded(child: PadButton(label: 'L3', radius: 23,
+                      onChanged: (v) => pad.button(Btn.ls, v))),
+                  const SizedBox(width: 8),
                   Expanded(child: PadButton(icon: Icons.layers_outlined, radius: 23,
                       onChanged: (v) => pad.button(Btn.back, v))),
                   const SizedBox(width: 8),
@@ -192,6 +195,9 @@ class _ControllerScreenState extends State<ControllerScreen> {
                   const SizedBox(width: 8),
                   Expanded(child: PadButton(icon: Icons.menu, radius: 23,
                       onChanged: (v) => pad.button(Btn.start, v))),
+                  const SizedBox(width: 8),
+                  Expanded(child: PadButton(label: 'R3', radius: 23,
+                      onChanged: (v) => pad.button(Btn.rs, v))),
                 ]),
               ),
               // Controls
