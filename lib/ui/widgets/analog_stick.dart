@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../theme.dart';
 
@@ -81,12 +81,14 @@ class _AnalogStickState extends State<AnalogStick> {
           final home = _home(size);
           if (widget.floating) {
             _downOnHome = (e.localPosition - home).distance <= _r;
-            _center = _clampCenter(e.localPosition, size);
+            // Logic is anchored where the finger landed, so landing is always neutral;
+            // only the drawn base is kept inside the region.
+            _center = e.localPosition;
           } else {
             _downOnHome = true;
             _center = home;
           }
-          _base.value = _center;
+          _base.value = widget.floating ? _clampCenter(_center, size) : _center;
           _active.value = true;
           _update(e.localPosition);
         },
@@ -102,7 +104,7 @@ class _AnalogStickState extends State<AnalogStick> {
         child: RepaintBoundary(
           child: ListenableBuilder(
             listenable: Listenable.merge([_thumb, _active, _base]),
-            builder: (_, __) => CustomPaint(
+            builder: (_, _) => CustomPaint(
               size: size,
               painter: _StickPainter(
                 thumb: _thumb.value,

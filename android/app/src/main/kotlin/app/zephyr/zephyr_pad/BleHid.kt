@@ -29,8 +29,7 @@ class BleHid(
     private val ctx: Context,
     private val adapter: BluetoothAdapter,
     private val emit: (String, BluetoothDevice?) -> Unit,
-    /** strong, weak, leftTrigger, rightTrigger (0..100) and duration in 10 ms units. */
-    private val onRumble: (Int, Int, Int, Int, Int) -> Unit,
+    private val onRumble: (Rumble) -> Unit,
 ) {
     private val manager = ctx.getSystemService(Context.BLUETOOTH_SERVICE) as BluetoothManager
     private var server: BluetoothGattServer? = null
@@ -180,7 +179,7 @@ class BleHid(
             device: BluetoothDevice, requestId: Int, c: BluetoothGattCharacteristic,
             preparedWrite: Boolean, responseNeeded: Boolean, offset: Int, value: ByteArray,
         ) {
-            if (c === outputChar) parseRumble(value)
+            if (c === outputChar) RumbleReport.parse(value)?.let(onRumble)
             // Protocol mode and control point writes are accepted and ignored.
             if (responseNeeded) server?.sendResponse(device, requestId, BluetoothGatt.GATT_SUCCESS, offset, value)
         }
@@ -191,17 +190,6 @@ class BleHid(
                 queued?.let { queued = null; push(it) }
             }
         }
-    }
-
-    /**
-     * Xbox rumble output report (ID 3): enable, left trigger, right trigger, strong, weak,
-     * duration (10 ms), start delay, loop count.
-     */
-    private fun parseRumble(raw: ByteArray) {
-        val v = if (raw.size >= 9 && raw[0].toInt() == 3) raw.copyOfRange(1, raw.size) else raw
-        if (v.size < 6) return
-        fun m(i: Int) = (v[i].toInt() and 0xFF).coerceIn(0, 100)
-        onRumble(m(3), m(4), m(1), m(2), v[5].toInt() and 0xFF)
     }
 
     /** Latest-wins: while a notification is in flight only the newest report is kept. */

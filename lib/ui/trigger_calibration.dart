@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../hid/hid_service.dart';
 import '../theme.dart';
@@ -46,7 +46,7 @@ class _CalibrationDialogState extends State<_CalibrationDialog> {
       title: const Text('Calibrar gatilhos'),
       content: SizedBox(
         width: 360,
-        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+        child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
           const Text(
             'Encoste um dedo na área abaixo, primeiro de leve e depois apertando com força. '
             'O app aprende a faixa de pressão do seu celular.',
@@ -54,6 +54,7 @@ class _CalibrationDialogState extends State<_CalibrationDialog> {
           ),
           const SizedBox(height: 12),
           Listener(
+            key: const ValueKey('cal-area'),
             behavior: HitTestBehavior.opaque,
             onPointerDown: _sample,
             onPointerMove: _sample,
@@ -97,10 +98,11 @@ class _CalibrationDialogState extends State<_CalibrationDialog> {
                         : 'Faixa pequena demais. Tente apertar mais forte, ou salve para usar a posição do toque.')),
             style: const TextStyle(color: Z.muted, fontSize: 12),
           ),
-        ]),
+        ])),
       ),
       actions: [
         TextButton(
+          key: const ValueKey('cal-position'),
           onPressed: () {
             widget.service.setPressureRange(null, null);
             Navigator.pop(context);
@@ -108,6 +110,7 @@ class _CalibrationDialogState extends State<_CalibrationDialog> {
           child: const Text('Usar posição do toque'),
         ),
         FilledButton(
+          key: const ValueKey('cal-save'),
           onPressed: _usable
               ? () {
                   widget.service.setPressureRange(_lo, _hi);

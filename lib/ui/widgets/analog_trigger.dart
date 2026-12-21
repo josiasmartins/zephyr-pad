@@ -1,7 +1,6 @@
 import 'dart:math' as math;
 
-import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import '../../theme.dart';
@@ -113,7 +112,7 @@ class _AnalogTriggerState extends State<AnalogTrigger> {
         },
         child: ValueListenableBuilder<double>(
           valueListenable: _value,
-          builder: (_, v, __) => Container(
+          builder: (_, v, _) => Container(
             clipBehavior: Clip.antiAlias,
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(14),

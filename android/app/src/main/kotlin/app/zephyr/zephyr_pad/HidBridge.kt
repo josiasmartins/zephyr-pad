@@ -1,4 +1,4 @@
-﻿package app.zephyr.zephyr_pad
+package app.zephyr.zephyr_pad
 
 import android.Manifest
 import android.annotation.SuppressLint
@@ -273,17 +273,12 @@ class HidBridge(
         hid?.sendReport(dev, REPORT_ID, data)
     }
 
-    /** The phone has a single motor, so the two Xbox motors are folded into one amplitude. */
-    private fun rumble(strong: Int, weak: Int, lt: Int, rt: Int, duration: Int) {
+    private fun rumble(r: Rumble) {
         val v = vibrator ?: return
         if (!rumbleEnabled) return
-        val level = maxOf(strong, weak * 7 / 10, lt / 2, rt / 2)
-        if (level <= 0) { v.cancel(); return }
-        val ms = (if (duration == 0) 100 else duration * 10).coerceIn(20, 2550).toLong()
-        val effect = if (v.hasAmplitudeControl())
-            VibrationEffect.createOneShot(ms, (level * 255 / 100).coerceIn(1, 255))
-        else VibrationEffect.createOneShot(ms, VibrationEffect.DEFAULT_AMPLITUDE)
-        v.vibrate(effect)
+        if (r.isStop) { v.cancel(); return }
+        val amplitude = if (v.hasAmplitudeControl()) r.amplitude else VibrationEffect.DEFAULT_AMPLITUDE
+        v.vibrate(VibrationEffect.createOneShot(r.durationMs, amplitude))
     }
 
     private fun emit(state: String, device: BluetoothDevice?) {

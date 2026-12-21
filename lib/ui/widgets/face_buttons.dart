@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../hid/pad_state.dart';
 import '../../theme.dart';
@@ -63,7 +63,7 @@ class _FaceButtonsState extends State<FaceButtons> {
       child: RepaintBoundary(
         child: ValueListenableBuilder<int>(
           valueListenable: _mask,
-          builder: (_, m, __) => CustomPaint(painter: _FacePainter(m), size: Size.infinite),
+          builder: (_, m, _) => CustomPaint(painter: _FacePainter(m), size: Size.infinite),
         ),
       ),
     );

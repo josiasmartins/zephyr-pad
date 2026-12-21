@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import '../hid/hid_service.dart';
@@ -60,12 +60,13 @@ class _ControllerScreenState extends State<ControllerScreen> {
         builder: (ctx, set) => Padding(
           padding: const EdgeInsets.all(20),
           child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Text(widget.preview ? 'Layout preview' : (widget.service.hostName ?? 'Connected'),
+            Text(widget.preview ? 'Prévia do layout' : (widget.service.hostName ?? 'Conectado'),
                 style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
             const SizedBox(height: 8),
             SwitchListTile(
+              key: const ValueKey('menu-haptics'),
               contentPadding: EdgeInsets.zero,
-              title: const Text('Haptic feedback'),
+              title: const Text('Vibração do toque'),
               value: pad.haptics,
               onChanged: (v) {
                 pad.haptics = v;
@@ -74,6 +75,7 @@ class _ControllerScreenState extends State<ControllerScreen> {
               },
             ),
             SwitchListTile(
+              key: const ValueKey('menu-rumble'),
               contentPadding: EdgeInsets.zero,
               title: const Text('Vibração dos jogos'),
               subtitle: const Text('O jogo faz o celular vibrar (modo Windows)'),
@@ -84,6 +86,7 @@ class _ControllerScreenState extends State<ControllerScreen> {
               },
             ),
             ListTile(
+              key: const ValueKey('menu-calibrate'),
               contentPadding: EdgeInsets.zero,
               title: const Text('Calibrar gatilhos'),
               subtitle: Text(widget.service.pressureReady
@@ -97,6 +100,7 @@ class _ControllerScreenState extends State<ControllerScreen> {
               },
             ),
             SwitchListTile(
+              key: const ValueKey('menu-floating'),
               contentPadding: EdgeInsets.zero,
               title: const Text('Analógico flutuante'),
               subtitle: const Text('A base aparece onde você encosta o dedo'),
@@ -111,8 +115,9 @@ class _ControllerScreenState extends State<ControllerScreen> {
             SizedBox(
               width: double.infinity,
               child: FilledButton.tonalIcon(
+                key: const ValueKey('menu-disconnect'),
                 icon: Icon(widget.preview ? Icons.arrow_back : Icons.link_off),
-                label: Text(widget.preview ? 'Back' : 'Disconnect'),
+                label: Text(widget.preview ? 'Voltar' : 'Desconectar'),
                 onPressed: () {
                   Navigator.pop(ctx);
                   if (widget.preview) {
@@ -169,13 +174,13 @@ class _ControllerScreenState extends State<ControllerScreen> {
             return Stack(children: [
               // Shoulders
               Positioned(left: 0, top: 0, width: w * 0.2, height: sh,
-                  child: _trigger('LT', pad.leftTrigger)),
+                  child: _trigger('LT', pad.leftTrigger, const ValueKey('trigger-lt'))),
               Positioned(left: w * 0.2 + 8, top: 0, width: w * 0.15, height: sh,
-                  child: PadButton(label: 'LB', onChanged: (v) => pad.button(Btn.lb, v))),
+                  child: PadButton(key: const ValueKey('btn-lb'), label: 'LB', onChanged: (v) => pad.button(Btn.lb, v))),
               Positioned(right: 0, top: 0, width: w * 0.2, height: sh,
-                  child: _trigger('RT', pad.rightTrigger)),
+                  child: _trigger('RT', pad.rightTrigger, const ValueKey('trigger-rt'))),
               Positioned(right: w * 0.2 + 8, top: 0, width: w * 0.15, height: sh,
-                  child: PadButton(label: 'RB', onChanged: (v) => pad.button(Btn.rb, v))),
+                  child: PadButton(key: const ValueKey('btn-rb'), label: 'RB', onChanged: (v) => pad.button(Btn.rb, v))),
               // Center cluster
               Positioned(
                 left: w / 2 - 70, top: 0, width: 140, height: sh,
@@ -184,33 +189,33 @@ class _ControllerScreenState extends State<ControllerScreen> {
               Positioned(
                 left: w / 2 - 125, top: sh + 12, width: 250, height: 46,
                 child: Row(children: [
-                  Expanded(child: PadButton(label: 'L3', radius: 23,
+                  Expanded(child: PadButton(key: const ValueKey('btn-l3'), label: 'L3', radius: 23,
                       onChanged: (v) => pad.button(Btn.ls, v))),
                   const SizedBox(width: 8),
-                  Expanded(child: PadButton(icon: Icons.layers_outlined, radius: 23,
+                  Expanded(child: PadButton(key: const ValueKey('btn-back'), icon: Icons.layers_outlined, radius: 23,
                       onChanged: (v) => pad.button(Btn.back, v))),
                   const SizedBox(width: 8),
-                  Expanded(child: PadButton(icon: Icons.sports_esports, radius: 23, color: Z.violet,
+                  Expanded(child: PadButton(key: const ValueKey('btn-guide'), icon: Icons.sports_esports, radius: 23, color: Z.violet,
                       onChanged: (v) => pad.button(Btn.guide, v))),
                   const SizedBox(width: 8),
-                  Expanded(child: PadButton(icon: Icons.menu, radius: 23,
+                  Expanded(child: PadButton(key: const ValueKey('btn-start'), icon: Icons.menu, radius: 23,
                       onChanged: (v) => pad.button(Btn.start, v))),
                   const SizedBox(width: 8),
-                  Expanded(child: PadButton(label: 'R3', radius: 23,
+                  Expanded(child: PadButton(key: const ValueKey('btn-r3'), label: 'R3', radius: 23,
                       onChanged: (v) => pad.button(Btn.rs, v))),
                 ]),
               ),
               // Controls
               region(left: edge, width: floating ? (w / 2 - 8 < rRegionLeft - 2 ? w / 2 - 8 : rRegionLeft - 2) - edge : ls, base: ls, homeDx: ls / 2,
                   child: (_) => AnalogStick(
-                      baseSize: ls, homeDx: ls / 2, floating: floating,
+                      key: const ValueKey('stick-left'), baseSize: ls, homeDx: ls / 2, floating: floating,
                       onChanged: pad.leftStick, onClick: () => _click(Btn.ls))),
-              bottom(left: edge + ls + gap, size: dp, child: DPad(onChanged: pad.dpad)),
-              bottom(right: edge, size: fb, child: FaceButtons(pad: pad)),
+              bottom(left: edge + ls + gap, size: dp, child: DPad(key: const ValueKey('dpad'), onChanged: pad.dpad)),
+              bottom(right: edge, size: fb, child: FaceButtons(key: const ValueKey('face-buttons'), pad: pad)),
               region(left: rRegionLeft, width: rRegionRight - rRegionLeft,
                   base: rs, homeDx: rRegionRight - rRegionLeft - rs / 2,
                   child: (_) => AnalogStick(
-                      baseSize: rs, floating: floating,
+                      key: const ValueKey('stick-right'), baseSize: rs, floating: floating,
                       homeDx: rRegionRight - rRegionLeft - rs / 2,
                       onChanged: pad.rightStick, onClick: () => _click(Btn.rs))),
             ]);
@@ -220,7 +225,8 @@ class _ControllerScreenState extends State<ControllerScreen> {
     );
   }
 
-  Widget _trigger(String label, ValueChanged<double> onChanged) => AnalogTrigger(
+  Widget _trigger(String label, ValueChanged<double> onChanged, Key key) => AnalogTrigger(
+        key: key,
         label: label,
         onChanged: onChanged,
         pressureLo: widget.service.pressureLo,
@@ -242,8 +248,9 @@ class _StatusPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final label = preview ? 'Preview' : (service.hostName ?? 'Connected');
+    final label = preview ? 'Prévia' : (service.hostName ?? 'Conectado');
     return GestureDetector(
+      key: const ValueKey('status-pill'),
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12),
